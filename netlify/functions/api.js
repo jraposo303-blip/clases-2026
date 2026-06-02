@@ -1,11 +1,9 @@
-const { getStore } = require("@netlify/blobs");
-
-// ─── DATOS DE EVENTOS ────────────────────────────────────────────────────────
+// Backend — Firebase Realtime Database REST API
+// No requiere npm. Usa fetch nativo de Node 18+.
 
 const EVENTOS = [
   {
-    id: 1,
-    fecha: "Febrero 1920",
+    id: 1, fecha: "Febrero 1920",
     nombre: "Fundación del NSDAP y los 25 puntos programáticos",
     opciones: {
       A: "El DAP fue rebautizado como NSDAP y presentó públicamente sus 25 puntos programáticos en Múnich",
@@ -22,8 +20,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 2,
-    fecha: "Noviembre 1923",
+    id: 2, fecha: "Noviembre 1923",
     nombre: "Golpe fallido de Múnich y encarcelamiento de Hitler",
     opciones: {
       A: "Hitler intentó dar un golpe de Estado en Múnich (Putsch de la Cervecería), que fracasó en pocas horas",
@@ -40,8 +37,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 3,
-    fecha: "30 de enero de 1933",
+    id: 3, fecha: "30 de enero de 1933",
     nombre: "Hindenburg nombra a Hitler canciller del Reich",
     opciones: {
       A: "El NSDAP ganó la mayoría absoluta en el Reichstag y reclamó el gobierno por derecho parlamentario",
@@ -58,8 +54,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 4,
-    fecha: "Febrero–marzo 1933",
+    id: 4, fecha: "Febrero–marzo 1933",
     nombre: "Incendio del Reichstag y Ley Habilitante",
     opciones: {
       A: "Hitler convocó un referéndum que le otorgó poderes extraordinarios con el 89 % de los votos",
@@ -76,8 +71,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 5,
-    fecha: "Junio 1934",
+    id: 5, fecha: "Junio 1934",
     nombre: "Noche de los cuchillos largos: purga de Röhm y la SA",
     opciones: {
       A: "La SA protagonizó una insurrección armada que Hitler sofocó personalmente en Berlín",
@@ -94,8 +88,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 6,
-    fecha: "Septiembre 1935",
+    id: 6, fecha: "Septiembre 1935",
     nombre: "Leyes de Núremberg: legislación racial antisemita",
     opciones: {
       A: "El Reichstag aprobó las Leyes de Núremberg, que definieron legalmente quién era judío y les privaron de la ciudadanía",
@@ -112,8 +105,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 7,
-    fecha: "9–10 de noviembre de 1938",
+    id: 7, fecha: "9–10 de noviembre de 1938",
     nombre: "Noche de los cristales rotos",
     opciones: {
       A: "El gobierno nazi decretó la expropiación total de los bienes judíos y su transferencia al Estado",
@@ -130,8 +122,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 8,
-    fecha: "Septiembre 1939",
+    id: 8, fecha: "Septiembre 1939",
     nombre: "Invasión de Polonia: inicio de la Segunda Guerra Mundial",
     opciones: {
       A: "La URSS y Alemania invadieron simultáneamente Polonia; las potencias occidentales no reaccionaron militarmente",
@@ -148,8 +139,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 9,
-    fecha: "Junio 1941",
+    id: 9, fecha: "Junio 1941",
     nombre: "Invasión de la URSS e inicio del exterminio masivo",
     opciones: {
       A: "Alemania lanzó la Operación Barbarroja y desplegó los Einsatzgruppen para asesinar sistemáticamente a judíos soviéticos",
@@ -166,8 +156,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 10,
-    fecha: "20 de enero de 1942",
+    id: 10, fecha: "20 de enero de 1942",
     nombre: "Conferencia de Wannsee: coordinación de la Solución Final",
     opciones: {
       A: "Hitler firmó la orden escrita que autorizaba formalmente el exterminio de los judíos europeos",
@@ -184,8 +173,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 11,
-    fecha: "Mayo 1945",
+    id: 11, fecha: "Mayo 1945",
     nombre: "Rendición incondicional alemana y el debellatio",
     opciones: {
       A: "Hitler murió en combate durante la Batalla de Berlín; el almirante Dönitz firmó una rendición provisional",
@@ -202,8 +190,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 12,
-    fecha: "1945–1946",
+    id: 12, fecha: "1945–1946",
     nombre: "Juicios de Núremberg: creación del TMI",
     opciones: {
       A: "Los Aliados ejecutaron sumariamente a los principales líderes nazis capturados sin juicio formal",
@@ -220,8 +207,7 @@ const EVENTOS = [
     ]
   },
   {
-    id: 13,
-    fecha: "1949",
+    id: 13, fecha: "1949",
     nombre: "Fin del debellatio: creación de la RFA y la RDA",
     opciones: {
       A: "El fin del debellatio se formalizó con la creación de la República Federal Alemana (occidental) y la República Democrática Alemana (soviética)",
@@ -239,7 +225,26 @@ const EVENTOS = [
   }
 ];
 
-// ─── HEADERS ────────────────────────────────────────────────────────────────
+// ─── Firebase helpers ────────────────────────────────────────────────────────
+
+const DB = process.env.FIREBASE_URL; // e.g. https://tu-proyecto-default-rtdb.firebaseio.com
+
+async function fbGet(path) {
+  const r = await fetch(`${DB}/${path}.json`);
+  if (!r.ok) return null;
+  const data = await r.json();
+  return data; // Firebase devuelve null si no existe
+}
+
+async function fbSet(path, data) {
+  await fetch(`${DB}/${path}.json`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+}
+
+// ─── Response helpers ────────────────────────────────────────────────────────
 
 const HEADERS = {
   "Content-Type": "application/json",
@@ -248,41 +253,34 @@ const HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type"
 };
 
-function ok(data) {
-  return { statusCode: 200, headers: HEADERS, body: JSON.stringify(data) };
-}
+const ok  = data    => ({ statusCode: 200, headers: HEADERS, body: JSON.stringify(data) });
+const err = (msg, code = 400) => ({ statusCode: code, headers: HEADERS, body: JSON.stringify({ ok: false, error: msg }) });
 
-function err(msg, code = 400) {
-  return { statusCode: code, headers: HEADERS, body: JSON.stringify({ ok: false, error: msg }) };
-}
-
-// ─── HANDLER ────────────────────────────────────────────────────────────────
+// ─── Handler ─────────────────────────────────────────────────────────────────
 
 exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 204, headers: HEADERS, body: "" };
-  }
+  if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: HEADERS, body: "" };
+  if (!DB) return err("FIREBASE_URL no configurado en Netlify", 500);
 
   const action = (event.queryStringParameters || {}).action;
-  const store = getStore("quiz");
 
   try {
     // ── GET ──────────────────────────────────────────────────────────────────
 
     if (event.httpMethod === "GET") {
-      if (action === "getEventos") {
-        return ok(EVENTOS);
-      }
+      if (action === "getEventos") return ok(EVENTOS);
 
       if (action === "getEstado") {
-        const cfg = await store.get("config", { type: "json" })
-          ?? { evento_activo: 0, estado: "esperando" };
+        const cfg = await fbGet("config") ?? { evento_activo: 0, estado: "esperando" };
 
-        let votos = { A: [], B: [], C: [], D: [] };
-
+        const votos = { A: [], B: [], C: [], D: [] };
         if (cfg.evento_activo > 0) {
-          const saved = await store.get(`votes_${cfg.evento_activo}`, { type: "json" });
-          if (saved) votos = saved;
+          const raw = await fbGet(`votes/${cfg.evento_activo}`);
+          if (raw) {
+            Object.entries(raw).forEach(([nombre, v]) => {
+              if (v && v.opcion in votos) votos[v.opcion].push(nombre);
+            });
+          }
         }
 
         const total = Object.values(votos).reduce((s, a) => s + a.length, 0);
@@ -305,43 +303,31 @@ exports.handler = async (event) => {
         if (!ev) return err("Evento inválido");
         if (!(opcion in ev.opciones)) return err("Opción inválida");
 
-        const votosKey = `votes_${evento}`;
-        const votos = await store.get(votosKey, { type: "json" })
-          ?? { A: [], B: [], C: [], D: [] };
-
-        // Prevenir doble voto
-        const yaVoto = Object.values(votos).some(arr => arr.includes(nombre));
-        if (yaVoto) return ok({ ok: false, error: "Ya votaste en este evento" });
-
-        votos[opcion].push(nombre);
-        await store.setJSON(votosKey, votos);
+        // Cada alumno escribe en su propio path → sin conflictos de concurrencia
+        const existing = await fbGet(`votes/${evento}/${nombre}`);
+        if (existing) return ok({ ok: false, error: "Ya votaste en este evento" });
 
         const es_correcta = opcion === ev.correcta;
+        await fbSet(`votes/${evento}/${nombre}`, { opcion, es_correcta });
         return ok({ ok: true, es_correcta, correcta: ev.correcta });
       }
 
       if (action === "setEvento") {
         const { evento } = body;
         if (!evento) return err("Evento requerido");
-        await store.setJSON("config", {
-          evento_activo: Number(evento),
-          estado: "esperando",
-          timestamp: new Date().toISOString()
-        });
+        await fbSet("config", { evento_activo: Number(evento), estado: "esperando", timestamp: new Date().toISOString() });
         return ok({ ok: true });
       }
 
       if (action === "revelar") {
-        const cfg = await store.get("config", { type: "json" })
-          ?? { evento_activo: 0, estado: "esperando" };
-        await store.setJSON("config", { ...cfg, estado: "revelado", timestamp: new Date().toISOString() });
+        const cfg = await fbGet("config") ?? { evento_activo: 0, estado: "esperando" };
+        await fbSet("config", { ...cfg, estado: "revelado", timestamp: new Date().toISOString() });
         return ok({ ok: true });
       }
 
       if (action === "resetEvento") {
-        const cfg = await store.get("config", { type: "json" })
-          ?? { evento_activo: 0, estado: "esperando" };
-        await store.setJSON("config", { ...cfg, estado: "esperando", timestamp: new Date().toISOString() });
+        const cfg = await fbGet("config") ?? { evento_activo: 0, estado: "esperando" };
+        await fbSet("config", { ...cfg, estado: "esperando", timestamp: new Date().toISOString() });
         return ok({ ok: true });
       }
 
